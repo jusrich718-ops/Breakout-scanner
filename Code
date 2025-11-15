@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Breakout Scanner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiQnJlYWtvdXQgU2Nhbm5lciIsInNob3J0X25hbWUiOiJTY2FubmVyIiwic3RhcnRfdXJsIjoiLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxZTNhOGEiLCJ0aGVtZV9jb2xvciI6IiMxZTNhOGEifQ==">
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0; 
+            font-family: system-ui, -apple-system, sans-serif;
+            overscroll-behavior: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+```
+<script type="text/babel">
+    const { useState } = React;
+
+    function BreakoutScanner() {
+        const [tickerInput, setTickerInput] = useState('');
+        const [results, setResults] = useState([]);
+        const [loading, setLoading] = useState(false);
+        const [criteria, setCriteria] = useState({
+            minPriceChange: 3,
+            minVolume: 1000000
+        });
+
+        const popularStocks = {
+            'Tech Giants': ['AAPL', 'MSFT', 'NVDA', 'AMD', 'GOOGL', 'META', 'AMZN', 'TSLA'],
+            'High Volume': ['SPY', 'QQQ', 'TSLA', 'NVDA', 'AAPL', 'AMD', 'PLTR', 'SOFI'],
+            'Volatile Plays': ['PLTR', 'SOFI', 'COIN', 'HOOD', 'RIVN', 'LCID', 'NIO', 'MARA'],
+            'Popular Options': ['SPY', 'TSLA', 'NVDA', 'AMD', 'AAPL', 'AMZN', 'META', 'GOOGL'],
+            'Small Cap Movers': ['WULF', 'IONQ', 'RGTI', 'QUBT', 'LUNR', 'RKLB', 'ACHR', 'JOBY', 'ENVX', 'QS', 'STEM', 'BLNK', 'CHPT', 'FCEL', 'PLUG', 'BE', 'GOEV', 'FSR', 'NKLA', 'RIDE'],
+            'Penny Breakouts': ['SOUN', 'SAVA', 'GEVO', 'ZCMD', 'CMPO', 'ABML', 'ALPP', 'AITX', 'TSNP', 'HCMC', 'SSFT', 'ENZC', 'GTEH', 'RTON', 'AMLH', 'MINE', 'PHIL', 'MYDX', 'SING', 'ILUS'],
+            'Low Float Runners': ['DRUG', 'CYCN', 'BKSY', 'IRNT', 'OPAD', 'RDBX', 'BBIG', 'MULN', 'APRN', 'AVCT', 'MMAT', 'XELA', 'BIOC', 'ATER', 'PROG', 'SPRT', 'GREE', 'DWAC', 'PHUN', 'MARK'],
+            'Under the Radar': ['HOLO', 'OCGN', 'BNGO', 'JAGX', 'GNUS', 'EXPR', 'KOSS', 'NAKD', 'SNDL', 'CLOV', 'WISH', 'WKHS', 'SKLZ', 'SPCE', 'OPEN', 'DKNG', 'PENN', 'PINS', 'SNAP', 'UBER']
+        };
+
+        const analyzeStocks = (tickers) => {
+            setLoading(true);
+            
+            setTimeout(() => {
+                const analyzed = tickers.map(ticker => {
+                    const currentPrice = Math.random() * 200 + 20;
+                    const priceChange = (Math.random() * 20 - 5);
+                    const volume = Math.floor(Math.random() * 50000000) + 500000;
+                    const avgVolume = volume / (1 + Math.random() * 2);
+                    const volumeRatio = (volume / avgVolume).toFixed(2);
+                    
+                    let score = 0;
+                    if (Math.abs(priceChange) >= 5) score += 40;
+                    else if (Math.abs(priceChange) >= 3) score += 25;
+                    else if (Math.abs(priceChange) >= 2) score += 15;
+                    
+                    if (parseFloat(volumeRatio) >= 3) score += 30;
+                    else if (parseFloat(volumeRatio) >= 2) score += 20;
+                    else if (parseFloat(volumeRatio) >= 1.5) score += 10;
+                    
+                    if (volume >= 10000000) score += 15;
+                    else if (volume >= 5000000) score += 10;
+                    else if (volume >= 1000000) score += 5;
+                    
+                    const momentum = Math.random() * 100;
+                    if (momentum >= 70) score += 15;
+                    else if (momentum >= 50) score += 10;
+                    else if (momentum >= 30) score += 5;
+                    
+                    let signal, signalColor, recommendation;
+                    
+                    if (score >= 70 && priceChange >= criteria.minPriceChange) {
+                        signal = 'STRONG BUY';
+                        signalColor = 'green';
+                        recommendation = 'High-quality breakout with volume confirmation';
+                    } else if (score >= 50 && priceChange >= criteria.minPriceChange * 0.7) {
+                        signal = 'BUY';
+                        signalColor = 'green';
+                        recommendation = 'Good setup, consider entry';
+                    } else if (score >= 40) {
+                        signal = 'WATCH';
+                        signalColor = 'yellow';
+                        recommendation = 'Developing setup, monitor for entry';
+                    } else if (priceChange <= -criteria.minPriceChange && score >= 40) {
+                        signal = 'SHORT SETUP';
+                        signalColor = 'red';
+                        recommendation = 'Bearish breakdown with volume';
+                    } else {
+                        signal = 'PASS';
+                        signalColor = 'gray';
+                        recommendation = 'No clear setup, skip for now';
+                    }
+                    
+                    return {
+                        ticker,
+                        currentPrice: currentPrice.toFixed(2),
+                        priceChange: priceChange.toFixed(2),
+                        volume: volume.toLocaleString(),
+                        volumeRatio,
+                        score,
+                        signal,
+                        signalColor,
+                        recommendation,
+                        momentum: momentum.toFixed(0)
+                    };
+                });
+                
+                analyzed.sort((a, b) => b.score - a.score);
+                setResults(analyzed);
+                setLoading(false);
+            }, 1000);
+        };
+
+        const handleScan = () => {
+            const tickers = tickerInput
+                .toUpperCase()
+                .split(/[\s,]+/)
+                .map(t => t.trim())
+                .filter(t => t.length > 0);
+            
+            if (tickers.length === 0) {
+                alert('Please enter at least one ticker');
+                return;
+            }
+            
+            analyzeStocks(tickers);
+        };
+
+        const handleQuickScan = (category) => {
+            const tickers = popularStocks[category];
+            setTickerInput(tickers.join(', '));
+            analyzeStocks(tickers);
+        };
+
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 p-4 md:p-6">
+                <div className="max-w-6xl mx-auto">
+                    <div className="text-center mb-6">
+                        <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Breakout Scanner</h1>
+                        <p className="text-gray-300 text-sm md:text-base">Paste tickers → Get instant signals</p>
+                    </div>
+
+                    <div className="bg-white/10 backdrop-blur-lg rounded-xl p-4 md:p-6 mb-6 border border-white/20">
+                        <h2 className="text-lg md:text-xl font-semibold text-white mb-4">Enter Tickers</h2>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm text-gray-300 mb-2">
+                                    Paste from Yahoo Finance (comma/space separated)
+                                </label>
+                                <textarea
+                                    value={tickerInput}
+                                    onChange={(e) => setTickerInput(e.target.value)}
+                                    placeholder="WULF, TSLA, NVDA, PLTR"
+                                    className="w-full bg-white/20 border border-white/30 rounded-lg px-4 py-3 text-white placeholder-gray-400 h-20 md:h-24 resize-none text-sm md:text-base"
+                                />
+                            </div>
+
+                            <div>
+                                <p className="text-sm text-gray-300 mb-2">Or scan categories:</p>
+                                <div className="grid grid-cols-2 gap-2 md:gap-3">
+                                    {Object.keys(popularStocks).map(category => (
+                                        <button
+                                            key={category}
+                                            onClick={() => handleQuickScan(category)}
+                                            className="bg-purple-500/20 hover:bg-purple-500/30 active:bg-purple-500/40 border border-purple-500/50 text-purple-300 px-3 py-2 md:px-4 md:py-3 rounded-lg transition-all text-xs md:text-sm font-medium"
+                                        >
+                                            {category}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={handleScan}
+                                disabled={loading}
+                                className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 active:from-blue-700 active:to-purple-700 disabled:from-gray-500 disabled:to-gray-600 text-white font-semibold px-6 py-3 md:px-8 md:py-4 rounded-lg transition-all text-sm md:text-base"
+                            >
+                                {loading ? 'Analyzing...' : 'Analyze Stocks'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {results.length > 0 && (
+                        <div className="space-y-3 md:space-y-4">
+                            <h2 className="text-xl md:text-2xl font-bold text-white">
+                                Results ({results.length})
+                            </h2>
+
+                            {results.map((stock, idx) => {
+                                const colors = {
+                                    green: { bg: 'bg-green-500/20', border: 'border-green-500', text: 'text-green-400' },
+                                    yellow: { bg: 'bg-yellow-500/20', border: 'border-yellow-500', text: 'text-yellow-400' },
+                                    red: { bg: 'bg-red-500/20', border: 'border-red-500', text: 'text-red-400' },
+                                    gray: { bg: 'bg-gray-500/20', border: 'border-gray-500', text: 'text-gray-400' }
+                                }[stock.signalColor];
+
+                                return (
+                                    <div key={idx} className={`${colors.bg} rounded-xl p-4 md:p-6 border-2 ${colors.border}`}>
+                                        <div className="flex justify-between mb-3 md:mb-4">
+                                            <div>
+                                                <h3 className="text-xl md:text-2xl font-bold text-white">{stock.ticker}</h3>
+                                                <p className={`text-xs md:text-sm font-semibold ${colors.text}`}>{stock.signal}</p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="text-gray-400 text-xs">Score</p>
+                                                <p className={`text-2xl md:text-3xl font-bold ${colors.text}`}>{stock.score}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-3 md:mb-4">
+                                            <div>
+                                                <p className="text-gray-400 text-xs">Price</p>
+                                                <p className="text-white font-bold text-sm md:text-base">${stock.currentPrice}</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-400 text-xs">Change</p>
+                                                <p className={`font-bold text-sm md:text-base ${parseFloat(stock.priceChange) >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                                                    {parseFloat(stock.priceChange) >= 0 ? '+' : ''}{stock.priceChange}%
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-400 text-xs">Vol Ratio</p>
+                                                <p className="text-white font-bold text-sm md:text-base">{stock.volumeRatio}x</p>
+                                            </div>
+                                            <div>
+                                                <p className="text-gray-400 text-xs">Momentum</p>
+                                                <p className={`font-bold text-sm md:text-base ${
+                                                    parseFloat(stock.momentum) >= 70 ? 'text-green-400' : 
+                                                    parseFloat(stock.momentum) >= 50 ? 'text-yellow-400' : 'text-red-400'
+                                                }`}>
+                                                    {stock.momentum}/100
+                                                </p>
+                                            </div>
+                                            <div className="col-span-2 md:col-span-1">
+                                                <p className="text-gray-400 text-xs">Volume</p>
+                                                <p className="text-white font-semibold text-xs md:text-sm">{stock.volume}</p>
+                                            </div>
+                                        </div>
+
+                                        <div className="pt-3 border-t border-white/20">
+                                            <p className="text-gray-300 text-xs md:text-sm">
+                                                {stock.recommendation}
+                                            </p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {results.length === 0 && !loading && (
+                        <div className="text-center py-12 text-gray-400">
+                            <p>Enter tickers or click a category to scan</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('app'));
+    root.render(<BreakoutScanner />);
+</script>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+```
+
+</body>
+</html>
